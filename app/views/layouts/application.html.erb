@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Talamb - Sistema de Gestión Documental</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  </head>
+
+  <body class="bg-light m-0 p-0" style="min-height: 100vh;">
+    <% if user_signed_in? %>
+      <div id="wrapper">
+        <div id="content-wrapper" class="d-flex flex-column">
+          <div id="content">
+            <div class="container-fluid">
+              <%= yield %>
+            </div>
+          </div>
+        </div>
+      </div>
+    <% else %>
+      <main class="w-100 h-100">
+        <%= yield %>
+      </main>
+    <% end %>
+  </body>
+</html>

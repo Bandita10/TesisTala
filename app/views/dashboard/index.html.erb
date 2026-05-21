@@ -1,0 +1,11 @@
+<% if session[:user_id].present? %>
+  <div style="background: white; padding: 30px; border-radius: 8px; border: 1px solid #e2e8f0; margin-top: 20px;">
+    <h2>Panel de Administración de Clientes</h2>
+    <p>Aquí se desplegará la tabla interactiva de créditos de Tala Mobile una vez que conectemos los modelos.</p>
+  </div>
+<% else %>
+  <div style="text-align: center; margin-top: 100px; color: #64748b;">
+    <h3>Por favor, inicia sesión en la barra superior para acceder a los datos.</h3>
+    <p>Usa las credenciales: <strong>admin@tala.com</strong> y contraseña: <strong>password123</strong></p>
+  </div>
+<% end %>

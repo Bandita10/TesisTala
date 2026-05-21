@@ -1,0 +1,189 @@
+/* Estilos Globales de Reseteo Perimetral */
+html, body {
+  margin: 0 !important;
+  padding: 0 !important;
+  height: 100% !important;
+  width: 100% !important;
+  font-family: 'Nunito', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: #f8f9fc;
+}
+
+/* Contenedor Principal Flexbox para Dividir la Pantalla 50/50 */
+.split-login-container {
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+/* Panel de Marca Izquierdo */
+.login-brand-panel {
+  flex: 1;
+  display: flex;
+  flex-column: column;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #4e73df 0%, #224abe 100%);
+  padding: 3rem;
+  color: #ffffff;
+}
+
+.brand-content {
+  text-align: center;
+}
+
+.brand-icon {
+  font-size: 4rem;
+  margin-bottom: 1.5rem;
+  opacity: 0.8;
+}
+
+.brand-title {
+  font-size: 3.5rem;
+  font-weight: 800;
+  margin: 0;
+}
+
+.brand-subtitle {
+  font-size: 1.25rem;
+  opacity: 0.8;
+  margin-top: 0.5rem;
+}
+
+/* Panel de Formulario Derecho */
+.login-form-panel {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #ffffff;
+  padding: 3rem;
+}
+
+.form-wrapper {
+  width: 100%;
+  max-width: 400px;
+}
+
+.form-header {
+  margin-bottom: 2rem;
+}
+
+.form-header h2 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #5a5c69;
+  margin-bottom: 0.5rem;
+}
+
+.form-header p {
+  color: #858796;
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+/* Campos de entrada e interfaz */
+.input-group-login {
+  margin-bottom: 1.25rem;
+}
+
+.input-group-login label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #4e73df;
+  margin-bottom: 0.5rem;
+  letter-spacing: 0.05em;
+}
+
+.custom-field {
+  width: 100%;
+  height: 45px;
+  padding: 10px 15px;
+  font-size: 0.9rem;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  box-sizing: border-box;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.custom-field:focus {
+  border-color: #4e73df;
+  box-shadow: 0 0 0 3px rgba(78, 115, 223, 0.1);
+}
+
+/* Opciones extras y botones */
+.form-options {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.85rem;
+  margin-bottom: 1.75rem;
+}
+
+.remember-me-box {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #858796;
+}
+
+.login-link {
+  color: #4e73df;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.btn-login-submit {
+  width: 100%;
+  height: 45px;
+  background-color: #4e73df;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 6px rgba(78, 115, 223, 0.15);
+  transition: background-color 0.2s;
+}
+
+.btn-login-submit:hover {
+  background-color: #2e59d9;
+}
+
+.form-footer-link {
+  text-align: center;
+  margin-top: 1.5rem;
+  font-size: 0.85rem;
+  color: #858796;
+  padding-top: 1rem;
+  border-top: 1px solid #e3e6f0;
+}
+
+.login-link-bold {
+  color: #4e73df;
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.login-alert-danger {
+  background-color: #f8d7da;
+  color: #721c24;
+  padding: 0.75rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  text-align: center;
+  margin-bottom: 1rem;
+  border: 1px solid #f5c6cb;
+}
+
+/* Responsividad: En celulares se oculta el panel de la marca y se centra el formulario */
+@media (max-width: 992px) {
+  .login-brand-panel {
+    display: none;
+  }
+}
