@@ -1,7 +1,8 @@
 class ApplicationController < ActionController::Base
-  # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
-  allow_browser versions: :modern
+  protect_from_forgery with: :exception
 
-  # Changes to the importmap will invalidate the etag for HTML responses
-  stale_when_importmap_changes
+  # Este método le dice a Devise a dónde ir después de cerrar sesión
+  def after_sign_out_path_for(resource_or_scope)
+    new_user_session_path
+  end
 end

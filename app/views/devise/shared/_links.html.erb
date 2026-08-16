@@ -22,4 +22,11 @@
   <%- resource_class.omniauth_providers.each do |provider| %>
     <p><%= button_to "Sign in with #{OmniAuth::Utils.camelize(provider)}", omniauth_authorize_path(resource_name, provider), data: { turbo: false } %></p>
   <% end %>
+  
+<%= link_to 'Préstamos', loans_path, class: "nav-link" %>
+
+<%= link_to 'Accesos', access_control_path, class: "nav-link" %>
+
+<%= link_to 'Configuración', settings_path, class: "nav-link" %>
+
 <% end %>

@@ -1,17 +1,8 @@
-class SessionsController < ApplicationController
-  def create
-    if params[:email] == "admin@tala.com" && params[:password] == "password123"
-      session[:user_id] = 1
-      flash[:notice] = "¡Sesión iniciada con éxito!"
-    else
-      flash[:alert] = "Correo electrónico o contraseña incorrectos."
-    end
-    redirect_to root_path
-  end
+# app/controllers/users/sessions_controller.rb
+class Users::SessionsController < Devise::SessionsController
+  protected
 
-  def destroy
-    session[:user_id] = nil
-    flash[:notice] = "Sesión cerrada correctamente."
-    redirect_to root_path
+  def after_sign_out_path_for(resource_or_scope)
+    new_user_session_path # Esto redirige a /users/sign_in
   end
 end
