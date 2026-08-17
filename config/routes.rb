@@ -3,14 +3,14 @@ Rails.application.routes.draw do
 
   root "dashboard#index"
 
-  # Rutas principales del Sidebar
+  # Rutas principales
   resources :loans, only: [:index]
   resources :settings, only: [:index]
 
-  # Control de Accesos y actualización de roles
+  # Control de Accesos, actualización de roles y creación de usuarios
   get "accesos", to: "access_control#index", as: :access_control
   patch "access_control/:id/update_role", to: "access_control#update_role", as: :update_role_access_control
+  post "access_control/create_user", to: "access_control#create_user", as: :create_user_access_control
 
-  # Buscador de documentos (apuntando al dashboard o al controlador de documentos correspondiente)
   get "documentos", to: "dashboard#index", as: :documentos
 end

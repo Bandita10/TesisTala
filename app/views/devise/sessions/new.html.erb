@@ -41,22 +41,10 @@
               <label for="customCheck">Recordarme</label>
             </div>
           <% end %>
-          
-          <% if devise_mapping.recoverable? && controller_name != 'passwords' %>
-            <%= link_to "¿Olvidaste tu contraseña?", new_password_path(resource_name), class: "login-link" %>
-          <% end %>
-        </div>
 
         <%= f.submit "Iniciar Sesión", class: "btn-login-submit" %>
 
       <% end %>
-
-      <div class="form-footer-link">
-        <% if devise_mapping.registerable? && controller_name != 'registrations' %>
-          <span>¿No tienes cuenta? </span>
-          <%= link_to "Regístrate aquí", new_registration_path(resource_name), class: "login-link-bold" %>
-        <% end %>
-      </div>
 
     </div>
   </div>

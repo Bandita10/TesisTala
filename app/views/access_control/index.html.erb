@@ -45,7 +45,7 @@
     <header class="content-header">
       <div>
         <h1>Gestión de Accesos y Roles</h1>
-        <p class="subtitle">Administra los privilegios y estados de autenticación del equipo operativo.</p>
+        <p class="subtitle">Administra los privilegios, altas y estados de autenticación del equipo operativo.</p>
       </div>
       <div class="header-badges">
         <div class="badge-seguridad">
@@ -53,6 +53,51 @@
         </div>
       </div>
     </header>
+
+    <section class="card-container" style="margin-bottom: 30px;">
+      <div class="card-header">
+        <div class="card-title">
+          <h3>➕ Registrar Nuevo Usuario</h3>
+        </div>
+      </div>
+      
+      <div style="padding: 24px;">
+        <%= form_with model: (@new_user || User.new), url: create_user_access_control_path, method: :post, data: { turbo: false }, class: "create-user-form" do |f| %>
+          <div class="form-grid">
+            <div class="form-field">
+              <%= f.label :email, "Correo Electrónico Corporativo", class: "form-label" %>
+              <%= f.email_field :email, placeholder: "ejemplo@tala.com", required: true, class: "custom-input" %>
+            </div>
+
+            <div class="form-field">
+              <%= f.label :role, "Rol Asignado", class: "form-label" %>
+              <%= f.select :role, 
+                    options_for_select([
+                      ['Advocate (Operativo)', 'advocate'],
+                      ['Administrador', 'admin'],
+                      ['Deshabilitado', 'disabled']
+                    ], 'advocate'), 
+                    {}, 
+                    { class: "custom-input" } %>
+            </div>
+
+            <div class="form-field">
+              <%= f.label :password, "Contraseña (mín. 6 caracteres)", class: "form-label" %>
+              <%= f.password_field :password, placeholder: "••••••••", required: true, class: "custom-input" %>
+            </div>
+
+            <div class="form-field">
+              <%= f.label :password_confirmation, "Confirmar Contraseña", class: "form-label" %>
+              <%= f.password_field :password_confirmation, placeholder: "••••••••", required: true, class: "custom-input" %>
+            </div>
+          </div>
+
+          <div style="margin-top: 20px; text-align: right;">
+            <%= f.submit "Dar de Alta Usuario", class: "btn-submit-main" %>
+          </div>
+        <% end %>
+      </div>
+    </section>
 
     <section class="card-container">
       <div class="card-header">
@@ -82,7 +127,7 @@
                     </div>
                     <div class="user-details">
                       <span class="user-main-email"><%= user.email %></span>
-                      <span class="user-meta"> • Registrado</span>
+                      <span class="user-meta">ID: <%= user.id %> • Registrado</span>
                     </div>
                   </div>
                 </td>
@@ -219,6 +264,49 @@
     border-radius: 50%;
   }
 
+  /* Form Grid */
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+  }
+  .form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .form-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #475569;
+  }
+  .custom-input {
+    padding: 9px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .custom-input:focus {
+    border-color: #0284c7;
+    box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.15);
+  }
+  .btn-submit-main {
+    background-color: #0284c7;
+    color: #fff;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s;
+  }
+  .btn-submit-main:hover {
+    background-color: #0369a1;
+  }
+
   /* Tarjeta Contenedora */
   .card-container {
     background-color: #ffffff;
@@ -246,7 +334,7 @@
     font-weight: 600;
   }
 
-  /* Tabla Estilizada */
+  /* Tabla */
   .table-responsive { width: 100%; overflow-x: auto; }
   .custom-table {
     width: 100%;

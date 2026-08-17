@@ -1,10 +1,22 @@
-# app/controllers/access_control_controller.rb
 class AccessControlController < ApplicationController
   before_action :authenticate_user!
   before_action :require_admin!
 
   def index
-    @users = User.all
+    @users = User.all.order(created_at: :desc)
+    @new_user = User.new
+  end
+
+  def create_user
+    @new_user = User.new(user_params)
+
+    if @new_user.save
+      redirect_to access_control_path, notice: "Usuario #{@new_user.email} registrado exitosamente con rol #{@new_user.role.capitalize}."
+    else
+      @users = User.all.order(created_at: :desc)
+      flash.now[:alert] = "Error al registrar usuario: #{@new_user.errors.full_messages.to_sentence}"
+      render :index, status: :unprocessable_entity
+    end
   end
 
   def update_role
@@ -18,6 +30,10 @@ class AccessControlController < ApplicationController
   end
 
   private
+
+  def user_params
+    params.require(:user).permit(:email, :password, :password_confirmation, :role)
+  end
 
   def require_admin!
     unless current_user&.admin?
