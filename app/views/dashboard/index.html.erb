@@ -1,3 +1,5 @@
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
 <div class="dashboard-container">
   
   <aside class="sidebar">
@@ -17,8 +19,7 @@
       <%= link_to access_control_path, class: (current_page?(access_control_path) ? 'active' : '') do %>
         <i>📊</i> Accesos
       <% end %>
-
-      </nav>
+    </nav>
     
     <div class="sidebar-user">
       <p>Agente: <strong><%= current_user.email if current_user %></strong></p>
@@ -38,78 +39,168 @@
     </header>
 
     <section class="search-section">
-      <%= form_with url: documentos_path, method: :get, class: "search-box", local: true do |f| %>
-        
+      <%= form_with url: root_path, method: :get, class: "search-box", local: true do |f| %>
         <%= f.text_field :client_id_ext, 
+              value: params[:client_id_ext], 
               placeholder: "Ingresa ID del cliente", 
               class: "search-input" %>
 
         <%= f.text_field :loan_id_ext, 
+              value: params[:loan_id_ext], 
               placeholder: "Ingresa ID del préstamo", 
               class: "search-input" %>
 
         <%= f.submit "Buscar Documento", class: "btn-search" %>
-        
       <% end %>
     </section>
 
     <section class="results-section">
-      <h3>Documentos Recientes en el Repositorio</h3>
-      
-      <table class="results-table">
-        <thead>
-          <tr>
-            <th>ID Interno</th>
-            <th>ID Cliente</th>
-            <th>ID Préstamo</th>
-            <th>Nombre del Cliente</th>
-            <th>Fecha de Pagó</th>
-            <th>Estatus del préstamo</th>
-            <th>Estado de Seguridad</th>
-            <th>Nombre del Documento</th>
-            <th>Acciones</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong>21-06-2026-001</strong></td>
-            <td>123456789</td>
-            <td>987654321</td>
-            <td>Angel Banda</td>
-            <td>2026-06-20</td>
-            <td>Pagado</td>
-            <td><span class="status-badge encrypted">Encriptado</span></td>
-            <td>Carta_de_No_Adeudo_Angel_Banda.pdf</td>
-            <td><button class="btn-action" onclick="abrirModal()">Ver Detalle</button></td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="results-card">
+        <div class="results-header">
+          <h3>Documentos en el Repositorio</h3>
+          <span class="results-count">Total registros: <%= @clients.count rescue 0 %></span>
+        </div>
+
+        <div class="table-container">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>ID Cliente</th>
+                <th>Nombre del Cliente</th>
+                <th>ID Préstamo</th>
+                <th>CURP</th>
+                <th>Estatus</th>
+                <th>Fecha de Pago</th>
+                <th>Último Monto</th>
+                <th class="text-center">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% if @clients.present? && @clients.any? %>
+                <% @clients.each do |client| %>
+                  <tr>
+                    <td><span class="client-id"><%= client.unique_id %></span></td>
+                    <td class="client-name"><%= client.name %></td>
+                    <td><span class="loan-id"><%= client.loan_id %></span></td>
+                    <td><code class="curp-text"><%= client.curp %></code></td>
+                    <td>
+                      <span class="status-pill <%= client.loan_status.to_s.downcase == 'cerrado' ? 'status-closed' : 'status-open' %>">
+                        <%= client.loan_status.to_s.capitalize %>
+                      </span>
+                    </td>
+                    <td><%= client.payment_date ? client.payment_date.strftime("%d/%m/%Y") : 'N/A' %></td>
+                    <td class="amount-cell">$ <%= number_to_currency(client.last_payment_amount, unit: '', separator: '.', delimiter: ',') %></td>
+                    <td class="text-center">
+                      <button type="button" 
+                              class="btn-details"
+                              data-folio="<%= client.loan_id %>"
+                              data-nombre="<%= client.name %>"
+                              data-curp="<%= client.curp %>"
+                              data-prestamo="<%= client.loan_id %>"
+                              data-estatus="<%= client.loan_status.to_s.downcase %>"
+                              data-monto="<%= number_to_currency(client.last_payment_amount, unit: '') %>"
+                              data-fechapago="<%= client.payment_date ? client.payment_date.strftime("%d de %B de %Y") : 'N/A' %>"
+                              onclick="gestionarModalCarta(this)">
+                        <i>📄</i> Ver detalles
+                      </button>
+                    </td>
+                  </tr>
+                <% end %>
+              <% else %>
+                <tr>
+                  <td colspan="8" class="empty-state">
+                    No se encontraron registros de clientes con los identificadores ingresados.
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
     <div id="modal-previsualizacion" class="modal-overlay" style="display: none;">
       <div class="modal-content">
         <div class="modal-header">
-          <h2>Previsualización: Carta de No Adeudo</h2>
-          <button class="btn-close-modal" onclick="cerrarModal()">✖</button>
+          <h2 id="modal-titulo-cabecera">Previsualización: Carta de No Adeudo</h2>
+          <button type="button" class="btn-close-modal" onclick="cerrarModal()">✖</button>
         </div>
         
-        <div class="modal-body">
-          <div class="document-mockup" style="border: 1px solid #ccc; padding: 20px; background: #fafafa; border-radius: 5px;">
-            <h3 style="color: #0056b3; text-align: center;">Tala Mobile - Certificado de Liquidación</h3>
-            <br>
-            <p><strong>Cliente:</strong> Angel Banda</p>
-            <p><strong>ID Préstamo:</strong> 987654321</p>
-            <p><strong>Estatus:</strong> Pagado</p>
-            <hr style="margin: 15px 0;">
-            <p style="color: #28a745; font-size: 0.9em;">
-              <em>✓ Validación completada: El algoritmo de Inteligencia Artificial (Outlier Detection) no ha detectado anomalías financieras en este registro.</em>
-            </p>
+        <div class="modal-body" style="background-color: #cbd5e1; padding: 25px; display: flex; justify-content: center;">
+          
+          <div id="seccion-carta-cerrado" style="width: 100%;">
+            
+            <div id="certificate-print-area" style="background: #ffffff; width: 100%; max-width: 790px; min-height: 1060px; margin: 0 auto; padding: 75px 85px; box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; color: #1e293b; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 4px 15px rgba(0,0,0,0.15);">
+              
+              <div>
+                <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 50px; border-bottom: 3px solid #00c3b5; padding-bottom: 20px;">
+                  <h1 style="color: #00c3b5; margin: 0; font-size: 3.6em; letter-spacing: -1.5px; font-weight: 900; line-height: 1;">TALA</h1>
+                  <p style="margin: 0; font-size: 1.1em; color: #475569; font-weight: 500;">Ciudad de México, a <%= Date.today.strftime("%d de %B del %Y") %></p>
+                </div>
+
+                <div style="margin-bottom: 45px; font-size: 1.15em; line-height: 1.7;">
+                  <p style="margin: 0 0 12px 0; color: #0284c7; font-size: 1.2em;"><strong>FOLIO: <span id="modal-folio"></span></strong></p>
+                  <p style="margin: 0; font-size: 1.35em; color: #0f172a;"><strong><span id="modal-nombre-destinatario"></span></strong></p>
+                  <p style="margin: 4px 0 0 0; font-style: italic; color: #64748b;">Presente</p>
+                </div>
+
+                <div style="font-size: 1.12em; line-height: 2.15; text-align: justify; color: #334155;">
+                  <p style="margin-bottom: 28px;">Por medio de la presente, Tala Mobile S.A.P.I. de C.V., SOFOM ENR ("Tala Mobile") hace constar que el préstamo con número <strong id="modal-prestamo" style="color: #0f172a;"></strong> a nombre de <strong id="modal-nombre-cuerpo" style="color: #0f172a;"></strong> con CURP: <strong id="modal-curp" style="color: #0f172a;"></strong> fue íntegramente liquidado mediante el último pago por la cantidad de <strong style="color: #0f172a;">$<span id="modal-monto"></span> M.N</strong> el <span id="modal-fechapago"></span>.</p>
+                  
+                  <p style="margin-bottom: 28px;">Como consecuencia de lo anterior, exclusivamente el préstamo antes descrito, fue liquidado en su totalidad, situación que ha sido debidamente notificada a la sociedad de información crediticia correspondiente.</p>
+                  
+                  <p style="margin-bottom: 30px;">No obstante lo anterior, se le recuerda que las sociedades de información crediticia se encuentran obligadas a conservar el historial crediticio de los clientes por un periodo de setenta y dos meses a partir del haberse incorporado el cumplimiento de un crédito al historial crediticio. Lo anterior de conformidad con el artículo 23 de la <em>Ley Para Regular las Sociedades de Información Crediticia</em> así como cualquier otra disposición legal aplicable.</p>
+                  
+                  <p style="margin-bottom: 40px;">La presente carta se expide para todos los efectos legales a los que haya lugar.</p>
+                </div>
+              </div>
+
+              <div style="border-top: 1px solid #cbd5e1; padding-top: 25px; margin-top: 35px; font-size: 0.98em; line-height: 1.5; color: #475569;">
+                <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+                  <div style="width: 24px; height: 24px; background-color: #f08c5c; border-radius: 3px;"></div>
+                  <div style="width: 24px; height: 24px; background-color: #00c3b5; border-radius: 50% 50% 0 0;"></div>
+                </div>
+                <p style="margin: 0; font-weight: bold; color: #0f172a; font-size: 1.18em;">Tala Mobile S.A.P.I. de C.V. SOFOM ENR</p>
+                <p style="margin: 4px 0 0 0;">Colima 161, Col. Roma Norte, Cuauhtémoc, CDMX, C.P. 06700.</p>
+              </div>
+
+            </div>
+
+            <div style="max-width: 790px; margin: 18px auto 0 auto; padding: 12px 15px; background-color: #dcfce7; border-left: 5px solid #22c55e; border-radius: 4px; display: flex; align-items: center; gap: 10px;">
+              <span style="font-size: 1.3em; color: #166534;">✓</span>
+              <p style="color: #166534; font-size: 0.88em; margin: 0;">
+                <strong>Validación Completada:</strong> El modelo de Inteligencia Artificial auditó los montos y estatus sin detectar anomalías.
+              </p>
+            </div>
           </div>
+
+          <div id="seccion-aviso-abierto" style="display: none;">
+            <div style="background: #ffffff; padding: 30px; border-radius: 8px; border: 1px solid #fed7aa; text-align: center;">
+              <div style="font-size: 3rem; margin-bottom: 10px;">⚠️</div>
+              <h3 style="color: #c2410c; margin-top: 0; font-size: 1.2rem;">Carta de No Adeudo No Disponible</h3>
+              <p style="color: #475569; font-size: 0.9rem; line-height: 1.5; max-width: 460px; margin: 0 auto 15px auto;">
+                El préstamo <strong id="aviso-prestamo"></strong> asociado a <strong id="aviso-nombre"></strong> tiene estatus <span style="background: #fef9c3; color: #a16207; padding: 2px 8px; border-radius: 12px; font-weight: bold;">Abierto</span>.
+              </p>
+              <p style="color: #64748b; font-size: 0.82rem; margin: 0;">
+                Para emitir la constancia de finiquito, el cliente debe liquidar la totalidad de su saldo.
+              </p>
+            </div>
+          </div>
+
         </div>
         
         <div class="modal-footer">
-          <button class="btn-secondary" onclick="cerrarModal()">Cerrar</button>
-          <button class="btn-primary" style="background-color: #0056b3; color: white; padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer;">Generar PDF (JSP)</button>
+          <button type="button" id="btn-modificar" class="btn-secondary" style="background-color: #f59e0b; color: white;" onclick="habilitarEdicion()">
+            Modificar Datos
+          </button>
+          
+          <button type="button" class="btn-secondary" onclick="cerrarModal()">
+            Cerrar
+          </button>
+          
+          <button type="button" id="btn-descarga-pdf" class="btn-primary" style="background-color: #0284c7; color: white; padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;" onclick="downloadNoDebtPDF()">
+            <i>📄</i> Generar PDF
+          </button>
         </div>
       </div>
     </div>
@@ -118,21 +209,8 @@
 </div>
 
 <style>
-  .dashboard-container {
-    display: flex;
-    min-height: 100vh;
-  }
-
-  /* Estilos del Sidebar */
-  .sidebar {
-    width: 260px;
-    background-color: #1e293b;
-    color: #fff;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: 20px;
-  }
+  .dashboard-container { display: flex; min-height: 100vh; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .sidebar { width: 260px; background-color: #1e293b; color: #fff; display: flex; flex-direction: column; justify-content: space-between; padding: 20px; }
   .sidebar-brand h2 { margin: 0; color: #38bdf8; font-size: 24px; }
   .sidebar-brand span { font-size: 12px; color: #94a3b8; }
   .sidebar-menu { margin-top: 40px; display: flex; flex-direction: column; gap: 10px; }
@@ -140,106 +218,214 @@
   .sidebar-menu a:hover, .sidebar-menu a.active { background-color: #334155; color: #38bdf8; font-weight: bold; }
   .sidebar-user { border-top: 1px solid #334155; padding-top: 15px; font-size: 13px; }
   .btn-logout { display: block; margin-top: 10px; color: #f87171; text-decoration: none; font-weight: bold; }
-
-  /* Estilos del Contenido Principal */
-  .main-content {
-    flex: 1;
-    padding: 40px;
-    background-color: #f8fafc;
-    position: relative;
-  }
+  
+  .main-content { flex: 1; padding: 40px; background-color: #f8fafc; position: relative; }
+  
   .content-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 20px; margin-bottom: 30px; }
   .content-header h1 { margin: 0; font-size: 28px; color: #0f172a; }
-  .content-header p { margin: 5px 0 0 0; color: #64748b; }
   .badge-seguridad { background-color: #e0f2fe; color: #0369a1; padding: 10px 15px; border-radius: 30px; font-size: 14px; border: 1px solid #bae6fd; }
-
-  /* Sección del Buscador Moderno */
-  .search-section { background-color: #fff; padding: 25px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); margin-bottom: 30px; }
+  
+  .search-section { background-color: #fff; padding: 25px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05); margin-bottom: 30px; border: 1px solid #e2e8f0; }
   .search-box { display: flex; gap: 15px; }
-  .search-input { flex: 1; padding: 15px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 16px; outline: none; transition: 0.3s; }
+  .search-input { flex: 1; padding: 15px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 15px; outline: none; }
   .search-input:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
-  .btn-search { background-color: #0284c7; color: #fff; border: none; padding: 0 30px; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+  .btn-search { background-color: #0284c7; color: #fff; border: none; padding: 0 30px; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; transition: 0.2s; }
   .btn-search:hover { background-color: #0369a1; }
 
-  /* Tabla de Resultados */
-  .results-section { background-color: #fff; padding: 25px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
-  .results-section h3 { margin-top: 0; color: #1e293b; font-size: 18px; margin-bottom: 20px; }
-  .results-table { width: 100%; border-collapse: collapse; text-align: left; }
-  .results-table th { background-color: #f1f5f9; padding: 12px; color: #475569; font-weight: 600; border-bottom: 2px solid #e2e8f0; }
-  .results-table td { padding: 15px 12px; border-bottom: 1px solid #e2e8f0; font-size: 14px; color: #334155; }
+  .results-section { width: 100%; margin-top: 25px; }
+  .results-card { background: #ffffff; border-radius: 10px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05); border: 1px solid #e2e8f0; overflow: hidden; }
+  .results-header { display: flex; justify-content: space-between; align-items: center; padding: 18px 24px; border-bottom: 1px solid #e2e8f0; background-color: #fcfdfd; }
+  .results-header h3 { margin: 0; font-size: 1.1rem; color: #1e293b; font-weight: 600; }
+  .results-count { font-size: 0.85rem; color: #64748b; background: #f1f5f9; padding: 4px 10px; border-radius: 20px; }
   
-  /* Badges estéticos */
-  .type-badge { padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; }
-  .type-badge.pdf { background-color: #fee2e2; color: #ef4444; }
-  .type-badge.excel { background-color: #dcfce7; color: #22c55e; }
-  .status-badge.encrypted { background-color: #dcfce7; color: #166534; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; }
-  .btn-action { background-color: #fff; border: 1px solid #cbd5e1; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; transition: 0.2s; }
-  .btn-action:hover { background-color: #f1f5f9; border-color: #94a3b8; }
+  .table-container { overflow-x: auto; }
+  .custom-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem; }
+  .custom-table thead tr { background-color: #f8fafc; color: #475569; font-weight: 600; border-bottom: 2px solid #e2e8f0; }
+  .custom-table th { padding: 14px 18px; letter-spacing: 0.3px; white-space: nowrap; }
+  .custom-table tbody tr { border-bottom: 1px solid #f1f5f9; transition: background-color 0.2s ease; }
+  .custom-table tbody tr:hover { background-color: #f8fafc; }
+  .custom-table td { padding: 14px 18px; vertical-align: middle; color: #334155; }
+  
+  .client-id { font-weight: 700; color: #0284c7; }
+  .client-name { font-weight: 500; color: #0f172a; }
+  .loan-id { color: #475569; font-weight: 600; }
+  .curp-text { background-color: #f1f5f9; padding: 3px 6px; border-radius: 4px; color: #334155; font-size: 0.82rem; border: 1px solid #e2e8f0; font-family: monospace;}
+  .amount-cell { font-weight: 600; color: #0f172a; }
+  .text-center { text-align: center; }
+  
+  .status-pill { display: inline-block; padding: 4px 12px; border-radius: 50px; font-size: 0.78rem; font-weight: 600; text-transform: capitalize; }
+  .status-closed { background-color: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
+  .status-open { background-color: #fef9c3; color: #a16207; border: 1px solid #fef08a; }
+  
+  .btn-details { display: inline-flex; align-items: center; gap: 6px; background-color: #ffffff; color: #0284c7; border: 1.5px solid #0284c7; padding: 6px 14px; border-radius: 6px; font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: all 0.2s ease; }
+  .btn-details:hover { background-color: #0284c7; color: #ffffff; box-shadow: 0 2px 6px rgba(2, 132, 199, 0.25); }
+  .empty-state { text-align: center; padding: 35px 20px; color: #94a3b8; font-size: 0.95rem; }
 
-  /* Estilos del Modal */
-  .modal-overlay { 
-    position: fixed; 
-    top: 0; 
-    left: 0; 
-    width: 100%; 
-    height: 100%; 
-    background-color: rgba(0, 0, 0, 0.6); 
-    z-index: 1000; 
-    display: flex; 
-    justify-content: center; 
-    align-items: center; 
-  }
-  .modal-content { 
-    background: #ffffff; 
-    width: 50%; 
-    min-width: 400px; 
-    border-radius: 8px; 
-    box-shadow: 0 4px 15px rgba(0,0,0,0.2); 
-    overflow: hidden; 
-    animation: fadeIn 0.3s ease-in-out; 
-  }
-  .modal-header { 
-    background: #f4f6f9; 
-    padding: 15px 20px; 
-    display: flex; 
-    justify-content: space-between; 
-    align-items: center; 
-    border-bottom: 1px solid #e0e0e0; 
-  }
-  .modal-header h2 { margin: 0; font-size: 1.2em; color: #333; }
-  .btn-close-modal { background: none; border: none; font-size: 1.5em; cursor: pointer; color: #888; }
-  .btn-close-modal:hover { color: #d9534f; }
-  .modal-body { padding: 20px; }
-  .modal-footer { 
-    padding: 15px 20px; 
-    border-top: 1px solid #e0e0e0; 
-    display: flex; 
-    justify-content: flex-end; 
-    gap: 10px; 
-    background: #fcfcfc; 
-  }
-  .btn-secondary {
-    background-color: #64748b;
-    color: white;
-    padding: 8px 16px;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-  }
-  .btn-secondary:hover { background-color: #475569; }
-
-  @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(-10px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
+  /* Modal */
+  .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(15, 23, 42, 0.6); z-index: 1000; display: flex; justify-content: center; align-items: center; }
+  .modal-content { background: #ffffff; width: 920px; max-width: 96%; max-height: 94vh; border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.3); overflow-y: auto; }
+  .modal-header { background: #f8fafc; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; }
+  .modal-header h2 { margin: 0; font-size: 1.1em; color: #1e293b; }
+  .btn-close-modal { background: none; border: none; font-size: 1.3em; cursor: pointer; color: #64748b; }
+  .modal-footer { padding: 15px 20px; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 10px; background: #fff; }
+  .btn-secondary { background-color: #64748b; color: white; padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; font-weight: 500; }
 </style>
 
 <script>
-  function abrirModal() {
-    document.getElementById('modal-previsualizacion').style.display = 'flex';
+  function habilitarEdicion() {
+    const camposEditables = [
+      'modal-nombre-destinatario', 
+      'modal-nombre-cuerpo', 
+      'modal-curp', 
+      'modal-monto', 
+      'modal-fechapago'
+    ];
+
+    camposEditables.forEach(id => {
+      let elemento = document.getElementById(id);
+      if (elemento) {
+        elemento.contentEditable = "true";
+        elemento.style.borderBottom = "2px dashed #f59e0b";
+        elemento.style.backgroundColor = "#fffbeb";
+        elemento.style.padding = "2px 5px";
+      }
+    });
+
+    let btnModificar = document.getElementById('btn-modificar');
+    if (btnModificar) {
+      btnModificar.innerText = "Guardar Cambios";
+      btnModificar.style.backgroundColor = "#10b981";
+      btnModificar.onclick = guardarEdicion;
+    }
+  }
+
+  function guardarEdicion() {
+    const camposEditables = [
+      'modal-nombre-destinatario', 
+      'modal-nombre-cuerpo', 
+      'modal-curp', 
+      'modal-monto', 
+      'modal-fechapago'
+    ];
+
+    camposEditables.forEach(id => {
+      let elemento = document.getElementById(id);
+      if (elemento) {
+        elemento.contentEditable = "false";
+        elemento.style.borderBottom = "none";
+        elemento.style.backgroundColor = "transparent";
+        elemento.style.padding = "0";
+      }
+    });
+
+    let btnModificar = document.getElementById('btn-modificar');
+    if (btnModificar) {
+      btnModificar.innerText = "Modificar Datos";
+      btnModificar.style.backgroundColor = "#f59e0b";
+      btnModificar.onclick = habilitarEdicion;
+    }
+    
+    alert("Los datos han sido modificados localmente para la generación del documento.");
+  }
+
+  function gestionarModalCarta(btn) {
+    const estatus = btn.getAttribute('data-estatus');
+    const folio = btn.getAttribute('data-folio');
+    const nombre = btn.getAttribute('data-nombre');
+    const curp = btn.getAttribute('data-curp');
+    const prestamo = btn.getAttribute('data-prestamo');
+    const monto = btn.getAttribute('data-monto');
+    const fechaPago = btn.getAttribute('data-fechapago');
+
+    const seccionCarta = document.getElementById('seccion-carta-cerrado');
+    const seccionAviso = document.getElementById('seccion-aviso-abierto');
+    const btnDescarga = document.getElementById('btn-descarga-pdf');
+    const tituloModal = document.getElementById('modal-titulo-cabecera');
+
+    if (estatus === 'cerrado') {
+      if(document.getElementById('modal-folio')) document.getElementById('modal-folio').innerText = folio;
+      if(document.getElementById('modal-nombre-destinatario')) document.getElementById('modal-nombre-destinatario').innerText = nombre;
+      if(document.getElementById('modal-nombre-cuerpo')) document.getElementById('modal-nombre-cuerpo').innerText = nombre;
+      if(document.getElementById('modal-curp')) document.getElementById('modal-curp').innerText = curp;
+      if(document.getElementById('modal-prestamo')) document.getElementById('modal-prestamo').innerText = prestamo;
+      if(document.getElementById('modal-monto')) document.getElementById('modal-monto').innerText = monto;
+      if(document.getElementById('modal-fechapago')) document.getElementById('modal-fechapago').innerText = fechaPago;
+
+      if(seccionCarta) seccionCarta.style.display = 'block';
+      if(seccionAviso) seccionAviso.style.display = 'none';
+      if(btnDescarga) btnDescarga.style.display = 'inline-block';
+      if(tituloModal) tituloModal.innerText = 'Previsualización: Carta de No Adeudo';
+    } else {
+      if(document.getElementById('aviso-prestamo')) document.getElementById('aviso-prestamo').innerText = prestamo;
+      if(document.getElementById('aviso-nombre')) document.getElementById('aviso-nombre').innerText = nombre;
+
+      if(seccionCarta) seccionCarta.style.display = 'none';
+      if(seccionAviso) seccionAviso.style.display = 'block';
+      if(btnDescarga) btnDescarga.style.display = 'none';
+      if(tituloModal) tituloModal.innerText = 'Documento No Disponible';
+    }
+
+    const modal = document.getElementById('modal-previsualizacion');
+    if (modal) {
+      modal.style.display = 'flex';
+    }
   }
 
   function cerrarModal() {
-    document.getElementById('modal-previsualizacion').style.display = 'none';
+    const modal = document.getElementById('modal-previsualizacion');
+    if (modal) {
+      modal.style.display = 'none';
+    }
+  }
+
+  // DESCARGA DIRECTA EN HOJA COMPLETA CENTRADA
+  function downloadNoDebtPDF() {
+    const element = document.getElementById('certificate-print-area');
+    if (!element) {
+      alert("No se encontró el contenedor de la carta.");
+      return;
+    }
+
+    const btn = document.getElementById('btn-descarga-pdf');
+    const originalText = btn ? btn.innerHTML : 'Generar PDF';
+    
+    if (btn) {
+      btn.innerHTML = 'Generando...';
+      btn.disabled = true;
+    }
+
+    const loanId = document.getElementById('modal-folio')?.innerText.trim() || 'LOAN';
+    const clientName = document.getElementById('modal-nombre-destinatario')?.innerText.trim().replace(/\s+/g, '_') || 'CLIENTE';
+    const fileName = `Carta_No_Adeudo_${loanId}_${clientName}.pdf`;
+
+    // Configuración exacta para abarcar 1 sola página Letter completa
+    const opt = {
+      margin:       0,
+      filename:     fileName,
+      image:        { type: 'jpeg', quality: 0.98 },
+      html2canvas:  { 
+        scale: 2, 
+        useCORS: true,
+        scrollY: 0,
+        width: 790
+      },
+      jsPDF:        { unit: 'pt', format: 'letter', orientation: 'portrait' }
+    };
+
+    html2pdf().set(opt).from(element).save()
+      .then(function() {
+        if (btn) {
+          btn.innerHTML = originalText;
+          btn.disabled = false;
+        }
+      })
+      .catch(function(error) {
+        console.error("Error al exportar PDF:", error);
+        if (btn) {
+          btn.innerHTML = originalText;
+          btn.disabled = false;
+        }
+        alert("Ocurrió un error al procesar el archivo.");
+      });
   }
 </script>

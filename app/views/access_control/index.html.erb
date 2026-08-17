@@ -5,138 +5,334 @@
       <h2>Tala Mobile</h2>
       <span>Cartas de No Adeudo IA</span>
     </div>
+    
     <nav class="sidebar-menu">
       <%= link_to root_path, class: (current_page?(root_path) || current_page?('/dashboard/index') ? 'active' : '') do %>
-        <i>🔍</i> Buscador Principal
+        <span class="menu-icon">🔍</span> Buscador Principal
       <% end %>
 
       <%= link_to loans_path, class: (current_page?(loans_path) ? 'active' : '') do %>
-        <i>📁</i> Préstamos
+        <span class="menu-icon">📁</span> Préstamos
       <% end %>
 
-      <%= link_to access_control_path, class: (current_page?(access_control_path) ? 'active' : '') do %>
-        <i>📊</i> Accesos
+      <%= link_to access_control_path, class: (current_page?(access_control_path) || current_page?('/accesos') ? 'active' : '') do %>
+        <span class="menu-icon">🛡️</span> Control de Accesos
       <% end %>
-
-      <!-- <%= link_to settings_path, class: (current_page?(settings_path) ? 'active' : '') do %>
-        <i>⚙️</i> Configuración
-      <% end %> -->
     </nav>
     
     <div class="sidebar-user">
-      <p>Agente: <strong><%= current_user.email if current_user %></strong></p>
+      <div class="user-info">
+        <span class="user-label">Sesión iniciada como:</span>
+        <strong class="user-email"><%= current_user.email if current_user %></strong>
+      </div>
       <%= link_to "Cerrar Sesión", destroy_user_session_path, data: { turbo_method: :delete }, class: "btn-logout" %>
     </div>
   </aside>
 
   <main class="main-content">
     
+    <% if notice %>
+      <div class="alert alert-success">
+        <i>✓</i> <%= notice %>
+      </div>
+    <% end %>
+    <% if alert %>
+      <div class="alert alert-danger">
+        <i>⚠️</i> <%= alert %>
+      </div>
+    <% end %>
+
     <header class="content-header">
       <div>
-        <h1>Usuarios Permitidos</h1>
+        <h1>Gestión de Accesos y Roles</h1>
+        <p class="subtitle">Administra los privilegios y estados de autenticación del equipo operativo.</p>
       </div>
-      <div class="badge-seguridad">
-        Nivel de Seguridad: <strong>BCrypt Activo</strong>
+      <div class="header-badges">
+        <div class="badge-seguridad">
+          <span class="dot"></span> BCrypt Activo
+        </div>
       </div>
     </header>
 
-    <section class="search-section">
-      <%= form_with url: documentos_path, method: :get, class: "search-box", local: true do |f| %>
-        
-        <%= f.text_field :client_id_ext, 
-              placeholder: "Nombre del usuario", 
-              class: "search-input" %>
+    <section class="card-container">
+      <div class="card-header">
+        <div class="card-title">
+          <h3>Usuarios Registrados</h3>
+          <span class="count-badge"><%= @users.size %> Agentes</span>
+        </div>
+      </div>
 
-        <%= f.submit "Buscar Usuario", class: "btn-search" %>
-        
-      <% end %>
-    </section>
+      <div class="table-responsive">
+        <table class="custom-table">
+          <thead>
+            <tr>
+              <th>Usuario</th>
+              <th>Rol Actual</th>
+              <th>Asignar Nuevo Rol</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @users.each do |user| %>
+              <% role_name = user.role.presence || "advocate" %>
+              <tr>
+                <td>
+                  <div class="user-cell">
+                    <div class="avatar-circle">
+                      <%= user.email[0..1].upcase %>
+                    </div>
+                    <div class="user-details">
+                      <span class="user-main-email"><%= user.email %></span>
+                      <span class="user-meta"> • Registrado</span>
+                    </div>
+                  </div>
+                </td>
+                
+                <td>
+                  <span class="role-badge role-<%= role_name %>">
+                    <%= role_name.capitalize %>
+                  </span>
+                </td>
 
-    <section class="results-section">
-      <h3>Lista de Usuarios</h3>
-      
-      <table class="results-table">
-        <thead>
-          <tr>
-            <th>Nombre del Usuario</th>
-            <th>Rol</th>
-            <th>Correo del Usuario</th>
-            <th>Fecha de Registro</th>
-            <th>Estatus</th>
-            <th>Acción</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Angel Banda</td>
-            <td>Admin</td>
-            <td>soporte@tala.com</td>
-            <td><strong>21-06-2026-001</strong></td>
-            <td><span class="status-badge encrypted">Activo</span></td>
-            <td><button class="btn-action">Retirar privilegios</button></td>
-          </tr>
-        </tbody>
-      </table>
+                <td>
+                  <%= form_with url: update_role_access_control_path(id: user.id), method: :patch, data: { turbo: false }, class: "role-form" do |f| %>
+                    <div class="form-group-inline">
+                      <%= f.select :role, 
+                            options_for_select([
+                              ['Advocate (Operativo)', 'advocate'],
+                              ['Administrador', 'admin'],
+                              ['Deshabilitar Cuenta', 'disabled']
+                            ], role_name), 
+                            {}, 
+                            { class: "custom-select" } %>
+
+                      <%= f.submit "Actualizar", class: "btn-update" %>
+                    </div>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
     </section>
 
   </main>
 </div>
 
 <style>
+  /* Layout Base */
   .dashboard-container {
     display: flex;
     min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: #f1f5f9;
   }
 
-  /* Estilos del Sidebar */
+  /* Sidebar */
   .sidebar {
     width: 260px;
-    background-color: #1e293b;
+    background-color: #0f172a;
     color: #fff;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 20px;
+    padding: 24px 20px;
+    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.05);
   }
-  .sidebar-brand h2 { margin: 0; color: #38bdf8; font-size: 24px; }
-  .sidebar-brand span { font-size: 12px; color: #94a3b8; }
-  .sidebar-menu { margin-top: 40px; display: flex; flex-direction: column; gap: 10px; }
-  .sidebar-menu a { color: #cbd5e1; text-decoration: none; padding: 12px; border-radius: 6px; display: flex; gap: 10px; transition: 0.3s; }
-  .sidebar-menu a:hover, .sidebar-menu a.active { background-color: #334155; color: #38bdf8; font-weight: bold; }
-  .sidebar-user { border-top: 1px solid #334155; padding-top: 15px; font-size: 13px; }
-  .btn-logout { display: block; margin-top: 10px; color: #f87171; text-decoration: none; font-weight: bold; }
+  .sidebar-brand h2 { margin: 0; color: #38bdf8; font-size: 22px; font-weight: 700; }
+  .sidebar-brand span { font-size: 12px; color: #94a3b8; letter-spacing: 0.5px; }
+  .sidebar-menu { margin-top: 35px; display: flex; flex-direction: column; gap: 8px; }
+  .sidebar-menu a {
+    color: #94a3b8;
+    text-decoration: none;
+    padding: 12px 14px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.2s ease;
+  }
+  .sidebar-menu a:hover { background-color: #1e293b; color: #f8fafc; }
+  .sidebar-menu a.active { background-color: #0284c7; color: #ffffff; font-weight: 600; }
+  .menu-icon { font-size: 16px; }
+  .sidebar-user { border-top: 1px solid #1e293b; padding-top: 18px; font-size: 13px; }
+  .user-label { display: block; color: #64748b; font-size: 11px; margin-bottom: 2px; }
+  .user-email { color: #e2e8f0; word-break: break-all; }
+  .btn-logout {
+    display: inline-block;
+    margin-top: 12px;
+    color: #f87171;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 12px;
+    transition: color 0.2s;
+  }
+  .btn-logout:hover { color: #ef4444; }
 
-  /* Estilos del Contenido Principal */
+  /* Contenido Principal */
   .main-content {
     flex: 1;
     padding: 40px;
-    background-color: #f8fafc;
+    overflow-y: auto;
   }
-  .content-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 20px; margin-bottom: 30px; }
-  .content-header h1 { margin: 0; font-size: 28px; color: #0f172a; }
-  .content-header p { margin: 5px 0 0 0; color: #64748b; }
-  .badge-seguridad { background-color: #e0f2fe; color: #0369a1; padding: 10px 15px; border-radius: 30px; font-size: 14px; border: 1px solid #bae6fd; }
-
-  /* Sección del Buscador Moderno */
-  .search-section { background-color: #fff; padding: 25px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); margin-bottom: 30px; }
-  .search-box { display: flex; gap: 15px; }
-  .search-input { flex: 1; padding: 15px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 16px; outline: none; transition: 0.3s; }
-  .search-input:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
-  .btn-search { background-color: #0284c7; color: #fff; border: none; padding: 0 30px; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.3s; }
-  .btn-search:hover { background-color: #0369a1; }
-
-  /* Tabla de Resultados */
-  .results-section { background-color: #fff; padding: 25px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
-  .results-section h3 { margin-top: 0; color: #1e293b; font-size: 18px; margin-bottom: 20px; }
-  .results-table { width: 100%; border-collapse: collapse; text-align: left; }
-  .results-table th { background-color: #f1f5f9; padding: 12px; color: #475569; font-weight: 600; border-bottom: 2px solid #e2e8f0; }
-  .results-table td { padding: 15px 12px; border-bottom: 1px solid #e2e8f0; font-size: 14px; color: #334155; }
   
-  /* Badges estéticos */
-  .type-badge { padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; }
-  .type-badge.pdf { background-color: #fee2e2; color: #ef4444; }
-  .type-badge.excel { background-color: #dcfce7; color: #22c55e; }
-  .status-badge.encrypted { background-color: #dcfce7; color: #166534; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; }
-  .btn-action { background-color: #fff; border: 1px solid #cbd5e1; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; transition: 0.2s; }
-  .btn-action:hover { background-color: #f1f5f9; border-color: #94a3b8; }
+  /* Alertas */
+  .alert {
+    padding: 12px 16px;
+    border-radius: 8px;
+    margin-bottom: 24px;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .alert-success { background-color: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
+  .alert-danger { background-color: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+
+  /* Encabezado */
+  .content-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+  }
+  .content-header h1 { margin: 0; font-size: 26px; color: #0f172a; font-weight: 700; }
+  .subtitle { margin: 6px 0 0 0; color: #64748b; font-size: 14px; }
+  .badge-seguridad {
+    background-color: #e0f2fe;
+    color: #0369a1;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid #bae6fd;
+  }
+  .badge-seguridad .dot {
+    width: 8px;
+    height: 8px;
+    background-color: #0284c7;
+    border-radius: 50%;
+  }
+
+  /* Tarjeta Contenedora */
+  .card-container {
+    background-color: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.06);
+    border: 1px solid #e2e8f0;
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .card-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .card-title h3 { margin: 0; font-size: 16px; color: #1e293b; font-weight: 600; }
+  .count-badge {
+    background-color: #f1f5f9;
+    color: #475569;
+    padding: 3px 9px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  /* Tabla Estilizada */
+  .table-responsive { width: 100%; overflow-x: auto; }
+  .custom-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+  .custom-table th {
+    background-color: #f8fafc;
+    padding: 14px 24px;
+    color: #475569;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .custom-table td {
+    padding: 18px 24px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+  }
+  .custom-table tr:last-child td { border-bottom: none; }
+  .custom-table tbody tr:hover { background-color: #f8fafc; }
+
+  /* Celda de Usuario */
+  .user-cell { display: flex; align-items: center; gap: 14px; }
+  .avatar-circle {
+    width: 38px;
+    height: 38px;
+    background-color: #e2e8f0;
+    color: #475569;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 13px;
+  }
+  .user-details { display: flex; flex-direction: column; }
+  .user-main-email { font-weight: 600; color: #1e293b; font-size: 14px; }
+  .user-meta { font-size: 12px; color: #94a3b8; }
+
+  /* Badges de Roles */
+  .role-badge {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .role-admin { background-color: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+  .role-advocate { background-color: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+  .role-disabled { background-color: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+
+  /* Formulario de Acción */
+  .form-group-inline {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .custom-select {
+    padding: 8px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #334155;
+    background-color: #fff;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .custom-select:focus {
+    border-color: #0284c7;
+    box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.15);
+  }
+  .btn-update {
+    background-color: #0284c7;
+    color: #ffffff;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s;
+  }
+  .btn-update:hover {
+    background-color: #0369a1;
+  }
 </style>

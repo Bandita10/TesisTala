@@ -1,8 +1,14 @@
+# app/controllers/application_controller.rb
 class ApplicationController < ActionController::Base
-  protect_from_forgery with: :exception
+  before_action :authenticate_user!
+  before_action :check_user_status
 
-  # Este método le dice a Devise a dónde ir después de cerrar sesión
-  def after_sign_out_path_for(resource_or_scope)
-    new_user_session_path
+  private
+
+  def check_user_status
+    if user_signed_in? && current_user.disabled?
+      sign_out current_user
+      redirect_to new_user_session_path, alert: "Tu cuenta ha sido deshabilitada. Contacta al administrador."
+    end
   end
 end
